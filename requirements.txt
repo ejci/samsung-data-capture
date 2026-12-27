@@ -1,0 +1,7 @@
+smartthings-local==0.1.30
+cbor2==6.3.0
+cryptography==51.0.1
+pyOpenSSL==26.5.1
+influxdb-client==1.50.0
+python-dotenv==1.2.5
+requests==2.34.2

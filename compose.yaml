@@ -1,0 +1,14 @@
+services:
+  samsung-data-capture:
+    build: .
+    env_file: .env
+    # Appliances answer UDP discovery from a different port than the one asked,
+    # which Docker's bridge NAT drops.
+    network_mode: host
+    restart: unless-stopped
+    # A connection attempt in progress can take longer than the default 10 s.
+    stop_grace_period: 20s
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"

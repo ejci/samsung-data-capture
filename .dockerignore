@@ -1,0 +1,4 @@
+*
+!requirements.txt
+!samsung_capture/
+**/__pycache__
