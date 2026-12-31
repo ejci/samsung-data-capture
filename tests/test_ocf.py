@@ -33,6 +33,13 @@ def test_batch_read():
     assert d.read() == {"/door/cooler/0": {"openState": "Close"}}
 
 
+def test_session_is_not_kept_between_reads():
+    d = device({"/device/0": [{"href": "/a", "rep": {}}]})
+    session = d._session
+    d.read()
+    assert session.closed and d._session is None
+
+
 def test_empty_batch_is_an_error():
     with pytest.raises(ConnectionError):
         device({"/device/0": None}).read()

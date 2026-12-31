@@ -76,7 +76,7 @@ def run(config) -> int:
         try:
             while not stop.is_set():
                 poll(device, read, writer, state)
-                stop.wait(config.poll_interval_s)
+                stop.wait(config.interval_s(device))
         finally:
             close()
 

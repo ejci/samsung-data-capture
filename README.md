@@ -5,7 +5,7 @@ Read-only: no command is ever sent to an appliance.
 
 | Type | How it is read | What you get |
 |---|---|---|
-| `refrigerator` | CoAP-DTLS ([smartthings-local](https://github.com/QuiteYellow/SmartThings-Local)) | Temperatures, doors, power, energy, modes, self-check |
+| `refrigerator` | CoAP-DTLS ([smartthings-local](https://github.com/QuiteYellow/SmartThings-Local)) | Temperatures, every 15 minutes |
 | `soundbar` | REST (8001) | Power state |
 | `tv` | REST (8001) | Power state |
 
@@ -58,6 +58,7 @@ services:
     environment:
       SAMSUNG_DEVICES: fridge=refrigerator@192.168.1.20,living-tv=tv@192.168.1.30
       SAMSUNG_POLL_INTERVAL: "60000"
+      SAMSUNG_FRIDGE_POLL_INTERVAL: "900000"
       INFLUX_URL: http://localhost:8086
       INFLUX_TOKEN: ${INFLUX_TOKEN}
       INFLUX_ORG: my-org
@@ -71,13 +72,12 @@ Put `INFLUX_TOKEN=...` in a `.env` file next to the compose file, then run
 
 | Measurement | Tags | Fields |
 |---|---|---|
-| `samsung_refrigerator` | `device`, `compartment` (`fridge`, `freezer`) | `current`, `desired`, `min`, `max`, `unit`, `open` |
-| `samsung_refrigerator` | `device` (whole appliance) | `power_w`, `energy_wh`, `saved_energy_wh`, `cumulative_consumption`, `rapid_fridge`, `rapid_freezing`, `modes`, `running_mode`, `ai_energy_level`, `drlc_level`, `selfcheck_result`, `selfcheck_error` |
+| `samsung_refrigerator` | `device`, `compartment` (`fridge`, `freezer`) | `current`, `desired`, `min`, `max`, `unit` |
 | `samsung_tv`, `samsung_soundbar` | `device` | `powered_on`, `power_state_str` |
 | `samsung_status` | `device`, `type` | `reachable` |
 
 `device` is the name from `SAMSUNG_DEVICES`. A field is left out when the appliance
-does not report it. `cumulative_consumption` has no known unit.
+does not report it.
 
 - `samsung_status` holds `reachable` for each device on each poll.
 - Safe to share a bucket: all measurements start with `samsung_` except `application_errors`,

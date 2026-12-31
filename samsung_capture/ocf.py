@@ -107,14 +107,17 @@ class OcfDevice:
         return code, cbor2.loads(payload) if code == CONTENT and payload else None
 
     def read(self) -> dict:
-        """All resources as {href: representation}."""
+        """All resources as {href: representation}.
+
+        Each read has its own session: an idle one is dead after about half a
+        minute, far less than the time between polls.
+        """
         if self._session is None:
             self.connect()
         try:
             return self._read()
-        except Exception:
-            self.close()  # reconnect on the next poll
-            raise
+        finally:
+            self.close()
 
     def _read(self) -> dict:
         # Appliances such as refrigerators return everything in one batch.

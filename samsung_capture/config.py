@@ -31,6 +31,10 @@ class Config:
     influx_token: str = ""
     influx_org: str = ""
     influx_bucket: str = ""
+    fridge_poll_interval_s: float = 900
+
+    def interval_s(self, device: Device) -> float:
+        return self.fridge_poll_interval_s if device.driver == "ocf" else self.poll_interval_s
 
 
 def parse_devices(spec: str) -> tuple:
@@ -52,21 +56,26 @@ def parse_devices(spec: str) -> tuple:
     return tuple(devices)
 
 
+def _interval_s(env, name: str, default_ms: int) -> float:
+    try:
+        interval_ms = int(env.get(name) or default_ms)
+    except ValueError:
+        raise ConfigError(f"{name} must be a number of milliseconds") from None
+    if interval_ms < 5000:
+        raise ConfigError(f"{name} must be at least 5000 ms")
+    return interval_ms / 1000
+
+
 def load(env=None) -> Config:
     env = os.environ if env is None else env
     dry_run = env.get("SAMSUNG_DRY_RUN", "").lower() == "true"
     missing = [v for v in INFLUX_VARS if not env.get(v)]
     if missing and not dry_run:
         raise ConfigError(f"missing environment variables: {', '.join(missing)}")
-    try:
-        interval_ms = int(env.get("SAMSUNG_POLL_INTERVAL") or 60000)
-    except ValueError:
-        raise ConfigError("SAMSUNG_POLL_INTERVAL must be a number of milliseconds") from None
-    if interval_ms < 5000:
-        raise ConfigError("SAMSUNG_POLL_INTERVAL must be at least 5000 ms")
     return Config(
         devices=parse_devices(env.get("SAMSUNG_DEVICES", "")),
-        poll_interval_s=interval_ms / 1000,
+        poll_interval_s=_interval_s(env, "SAMSUNG_POLL_INTERVAL", 60000),
+        fridge_poll_interval_s=_interval_s(env, "SAMSUNG_FRIDGE_POLL_INTERVAL", 900000),
         dry_run=dry_run,
         **{v.lower(): env.get(v, "") for v in INFLUX_VARS},
     )
