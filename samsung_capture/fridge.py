@@ -1,6 +1,7 @@
 """Map a refrigerator's resources onto the stored layout.
 
-Only temperatures are stored. A row is (tags, fields), one per compartment.
+Only temperatures and energy are stored. A row is (tags, fields). Each
+compartment gets a row, and energy goes in one without a compartment tag.
 """
 import math
 
@@ -45,5 +46,23 @@ def _temperatures(resources):
             yield name, fields
 
 
+def _energy(resources) -> dict:
+    rep = resources.get("/energy/consumption/vs/0", {})
+    total = _number(rep.get(P + "cumulativePower"))  # energy, despite its name
+    wh = rep.get(P + "cumulativeUnit", "Wh") == "Wh"
+    fields = _present({
+        "power_w": _number(rep.get(P + "instantaneousPower")),
+        # A lifetime counter reading 0 or less is a glitch, not a reset.
+        "energy_wh": total if wh and total and total > 0 else None,
+        "saved_energy_wh": _number(rep.get(P + "cumulativeSavedPower")) if wh else None,
+        "cumulative_consumption": _number(rep.get(P + "cumulativeConsumption")),
+    })
+    return fields
+
+
 def rows(resources: dict) -> list:
-    return [({"compartment": name}, fields) for name, fields in sorted(_temperatures(resources))]
+    out = [({"compartment": name}, fields) for name, fields in sorted(_temperatures(resources))]
+    energy = _energy(resources)
+    if energy:
+        out.append(({}, energy))
+    return out
